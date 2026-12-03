@@ -3,8 +3,8 @@ Extract values from a ULog file message to use in scripting
 """
 
 from typing import List
-import numpy as np
 from .core import ULog
+from .ulog2csv import time_to_index
 
 def extract_message(ulog_file_name: str, message: str,
                     time_s: "int | None" = None, time_e: "int | None" = None,
@@ -38,10 +38,10 @@ def extract_message(ulog_file_name: str, message: str,
     data_keys.insert(0, 'timestamp')  # we want timestamp at first position
 
     #get the index for row where timestamp exceeds or equals the required value
-    time_s_i = np.where(data.data['timestamp'] >= time_s * 1e6)[0][0] \
+    time_s_i = time_to_index(data.data['timestamp'], time_s) \
             if time_s else 0
     #get the index for row upto the timestamp of the required value
-    time_e_i = np.where(data.data['timestamp'] >= time_e * 1e6)[0][0] \
+    time_e_i = time_to_index(data.data['timestamp'], time_e) \
             if time_e else len(data.data['timestamp'])
 
     # write the data
