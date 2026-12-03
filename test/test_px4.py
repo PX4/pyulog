@@ -6,6 +6,7 @@ import os
 import inspect
 import unittest
 
+import numpy as np
 from ddt import ddt, data
 
 from pyulog import ULog
@@ -78,6 +79,29 @@ class TestPX4ULog(unittest.TestCase):
         assert 'roll' in dataset.data
         assert 'pitch' in dataset.data
         assert 'yaw' in dataset.data
+
+
+class TestPX4ULogPitch(unittest.TestCase):
+    '''
+    Tests the pitch computed by PX4ULog.add_roll_pitch_yaw
+    '''
+
+    def test_pitch_at_plus_minus_90_degrees(self):
+        '''
+        A float32 quaternion at +-90 degrees pitch must not give a NaN pitch.
+        '''
+        ulog = ULog(os.path.join(TEST_PATH, 'sample.ulg'), ['vehicle_attitude'])
+        dataset = ulog.get_dataset('vehicle_attitude')
+        # in float32, 2 * 0.7071068**2 rounds to 1.0000001
+        root = np.float32(0.7071068)
+        dataset.data['q[0]'] = np.array([root, root])
+        dataset.data['q[1]'] = np.zeros(2, np.float32)
+        dataset.data['q[2]'] = np.array([root, -root])
+        dataset.data['q[3]'] = np.zeros(2, np.float32)
+
+        PX4ULog(ulog).add_roll_pitch_yaw(['vehicle_attitude'])
+
+        np.testing.assert_allclose(dataset.data['pitch'], [np.pi / 2, -np.pi / 2], atol=1e-6)
 
 
 # vim: set et fenc=utf-8 ft=python ff=unix sts=4 sw=4 ts=4
