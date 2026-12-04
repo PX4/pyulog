@@ -7,8 +7,9 @@ import inspect
 import unittest
 
 from ddt import ddt, data
+import numpy as np
 
-from pyulog.extract_message import extract_message
+from pyulog.extract_message import extract_message, time_to_index
 
 TEST_PATH = os.path.dirname(os.path.abspath(
     inspect.getfile(inspect.currentframe())))
@@ -53,5 +54,18 @@ class TestExtractMessage(unittest.TestCase):
                                    if (not time_s or timestamp >= time_s * 1e6)
                                    and (not time_e or timestamp < time_e * 1e6)]
             assert [value['timestamp'] for value in values] == expected_timestamps
+
+    def test_time_to_index(self):
+        """
+        Test the row index of times at and outside of the data.
+        """
+        timestamps = np.array([2000000, 4000000, 4000000, 6000000], dtype=np.uint64)
+        # time in seconds and the index of the first data point at or after it
+        for time_sec, index in [(1, 0), (2, 0), (3, 1), (4, 1), (5, 3), (6, 3), (7, 4)]:
+            assert time_to_index(timestamps, time_sec) == index
+        assert time_to_index(timestamps[:0], 1) == 0  # no data
+        # unordered timestamps: still the first data point at or after the time
+        unordered = np.array([4000000, 2000000, 6000000], dtype=np.uint64)
+        assert time_to_index(unordered, 3) == 0
 
 # vim: set et fenc=utf-8 ft=python ff=unix sts=4 sw=4 ts=4

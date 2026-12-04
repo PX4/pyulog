@@ -8,9 +8,8 @@ import argparse
 import os
 import re
 
-import numpy as np
-
 from .core import ULog
+from .extract_message import time_to_index
 
 #pylint: disable=too-many-locals, invalid-name, consider-using-enumerate
 
@@ -61,13 +60,6 @@ def read_string_data(data: ULog.Data, field_name: str, array_size: int, data_ind
             break
         s += chr(character)
     return s
-
-
-def time_to_index(timestamps: np.ndarray, time_sec: int) -> int:
-    """ Get the index of the first data point at or after a time in seconds
-    (the number of data points if there is none) """
-    indices = np.where(timestamps >= time_sec * 1e6)[0]
-    return int(indices[0]) if len(indices) > 0 else len(timestamps)
 
 
 def convert_ulog2csv(ulog_file_name, messages, output, delimiter, time_s, time_e,

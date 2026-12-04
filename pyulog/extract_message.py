@@ -3,8 +3,18 @@ Extract values from a ULog file message to use in scripting
 """
 
 from typing import List
+
+import numpy as np
+
 from .core import ULog
-from .ulog2csv import time_to_index
+
+
+def time_to_index(timestamps: np.ndarray, time_sec: int) -> int:
+    """ Get the index of the first data point at or after a time in seconds
+    (the number of data points if there is none) """
+    indices = np.where(timestamps >= time_sec * 1e6)[0]
+    return int(indices[0]) if len(indices) > 0 else len(timestamps)
+
 
 def extract_message(ulog_file_name: str, message: str,
                     time_s: "int | None" = None, time_e: "int | None" = None,

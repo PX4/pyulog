@@ -9,7 +9,6 @@ import unittest
 import tempfile
 
 from ddt import ddt, data
-import numpy as np
 
 from pyulog import ulog2csv, info, params, messages, extract_gps_dump
 
@@ -102,19 +101,6 @@ class TestCommandLineTools(unittest.TestCase):
                                  if (not time_s or int(row.split(',')[0]) >= time_s * 1e6)
                                  and (not time_e or int(row.split(',')[0]) < time_e * 1e6)]
                 assert lines[message] == [header] + expected_rows
-
-    def test_ulog2csv_time_to_index(self):
-        """
-        Test the row index of times at and outside of the data.
-        """
-        timestamps = np.array([2000000, 4000000, 4000000, 6000000], dtype=np.uint64)
-        # time in seconds and the index of the first data point at or after it
-        for time_sec, index in [(1, 0), (2, 0), (3, 1), (4, 1), (5, 3), (6, 3), (7, 4)]:
-            assert ulog2csv.time_to_index(timestamps, time_sec) == index
-        assert ulog2csv.time_to_index(timestamps[:0], 1) == 0  # no data
-        # unordered timestamps: still the first data point at or after the time
-        unordered = np.array([4000000, 2000000, 6000000], dtype=np.uint64)
-        assert ulog2csv.time_to_index(unordered, 3) == 0
 
     @data('sample', 'sample_appended', 'sample_appended_multiple')
     def test_pyulog_info_cli(self, test_case):
