@@ -8,9 +8,8 @@ import argparse
 import os
 import re
 
-import numpy as np
-
 from .core import ULog
+from .extract_message import time_to_index
 
 #pylint: disable=too-many-locals, invalid-name, consider-using-enumerate
 
@@ -61,6 +60,7 @@ def read_string_data(data: ULog.Data, field_name: str, array_size: int, data_ind
             break
         s += chr(character)
     return s
+
 
 def convert_ulog2csv(ulog_file_name, messages, output, delimiter, time_s, time_e,
                      disable_str_exceptions=False):
@@ -131,10 +131,10 @@ def convert_ulog2csv(ulog_file_name, messages, output, delimiter, time_s, time_e
             csvfile.write(delimiter.join(data_keys) + '\n')
 
             #get the index for row where timestamp exceeds or equals the required value
-            time_s_i = np.where(d.data['timestamp'] >= time_s * 1e6)[0][0] \
+            time_s_i = time_to_index(d.data['timestamp'], time_s) \
                     if time_s else 0
             #get the index for row upto the timestamp of the required value
-            time_e_i = np.where(d.data['timestamp'] >= time_e * 1e6)[0][0] \
+            time_e_i = time_to_index(d.data['timestamp'], time_e) \
                     if time_e else len(d.data['timestamp'])
 
             # write the data
