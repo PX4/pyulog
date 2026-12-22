@@ -361,11 +361,12 @@ class ULog(object):
         if value_type.startswith('char['):
             value_bytes = bytes(value, 'utf-8')
             data.extend(value_bytes)
-        elif value_type.startswith('uint8_t['):
-            data.extend(value)
-        else:
+        elif value_type in self._UNPACK_TYPES:
             code = self._UNPACK_TYPES[value_type][0]
             data.extend(struct.pack('<' + code, value))
+        else:
+            # arrays and other types are read as raw bytes
+            data.extend(value)
 
         return data
 
@@ -435,10 +436,10 @@ class ULog(object):
                     field_encoding = self._UNPACK_TYPES[field_type][0]
                     field_data = data_set.data[field_name][i_sample]
 
-                    # For char type, convert np.int8 into single bytes() object
-                    # so that struct.pack can handle it
+                    # For char type, convert np.int8 into the single byte it
+                    # was read from, so that struct.pack can handle it
                     if field_encoding == 'c':
-                        field_data = bytes(chr(field_data), 'utf-8')
+                        field_data = struct.pack('<b', field_data)
 
                     data.extend(struct.pack('<' + field_encoding, field_data))
 
