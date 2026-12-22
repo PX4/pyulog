@@ -180,6 +180,55 @@ class TestULog(unittest.TestCase):
         ulog = pyulog.ULog(self._build_ulog(fmt, add, data_msg(1, 10, bytes(8))))
         assert ulog.file_corruption
 
+    @staticmethod
+    def _write_and_read(ulog):
+        ''' Write a ULog object to memory and read it back. '''
+        with BytesIO() as bytes_handle:
+            ulog.write_ulog(bytes_handle)
+            bytes_handle.seek(0)
+            return pyulog.ULog(bytes_handle)
+
+    def test_write_char_fields_with_any_byte(self):
+        '''
+        Test that char fields are written back byte for byte, also bytes
+        above 0x7f, such as UTF-8 text or bytes after the terminating zero.
+        '''
+        fmt = ('F', b'text:uint64_t timestamp;char[4] name;char flag;')
+        add = ('A', struct.pack('<BH', 0, 1) + b'text')
+        messages = [('D', struct.pack('<HQ', 1, 1) + b'\xc3\xa9\x00\xff' + b'\x80'),
+                ('D', struct.pack('<HQ', 1, 2) + b'ab\x00\x00' + b'y')]
+        original = pyulog.ULog(self._build_ulog(fmt, add, *messages))
+        assert not original.file_corruption
+
+        copied = self._write_and_read(original)
+        assert not copied.file_corruption
+        assert copied.get_dataset('text') == original.get_dataset('text')
+        assert list(copied.get_dataset('text').get_string_field('name')) == \
+            ['\u00e9', 'ab']
+
+    def test_write_array_info_messages(self):
+        '''
+        Test that info messages of array types, which are read as raw bytes,
+        are written back.
+        '''
+        def info(key, value, msg_type='I', continued=None):
+            payload = bytes([len(key)]) + key + value
+            if continued is not None:
+                payload = bytes([continued]) + payload
+            return (msg_type, payload)
+
+        original = pyulog.ULog(self._build_ulog(
+            info(b'int32_t[2] offsets', struct.pack('<ii', -1, 2)),
+            info(b'float[3] gains', struct.pack('<fff', 0.5, 1, 2)),
+            info(b'uint16_t[2] ids', struct.pack('<HH', 7, 8), 'M', 0),
+            info(b'uint16_t[2] ids', struct.pack('<HH', 9, 10), 'M', 1)))
+        assert not original.file_corruption
+
+        copied = self._write_and_read(original)
+        assert copied.msg_info_dict == original.msg_info_dict
+        assert copied.msg_info_dict['offsets'] == struct.pack('<ii', -1, 2)
+        assert copied.msg_info_multiple_dict == original.msg_info_multiple_dict
+
     def test_short_read_in_definitions(self):
         '''
         Test that a length field larger than the remaining file is flagged as
