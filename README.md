@@ -57,22 +57,26 @@ pylint pyulog/*.py
 
 All scripts are installed as system-wide applications (i.e. they be called on the command line without specifying Python or a system path), and support the `-h` flag for getting usage instructions.
 
-The sections below show the usage syntax and sample output (from [test/sample.ulg](test/sample.ulg)): 
+The sections below show the usage syntax and sample output (from [test/sample.ulg](test/sample.ulg)). The option names and meanings are current; exact help headings and line wrapping can vary with the Python version.
 
 ###  Display information from an ULog file (ulog_info)
 
 Usage:
 ```bash
-usage: ulog_info [-h] [-v] file.ulg
+usage: ulog_info [-h] [-v] [-m MESSAGE] [-n] [-i] file.ulg
 
 Display information from an ULog file
 
 positional arguments:
-  file.ulg       ULog input file
+  file.ulg              ULog input file
 
-optional arguments:
-  -h, --help     show this help message and exit
-  -v, --verbose  Verbose output
+options:
+  -h, --help            show this help message and exit
+  -v, --verbose         Verbose output
+  -m MESSAGE, --message MESSAGE
+                        Show a specific Info Multiple Message
+  -n, --newline         Add newline separators (only with --message)
+  -i, --ignore          Ignore string parsing exceptions
 ```
 
 Example output:
@@ -108,15 +112,16 @@ Name (multi id, message size in bytes)    number of data points, total bytes
 
 Usage:
 ```
-usage: ulog_messages [-h] file.ulg
+usage: ulog_messages [-h] [-i] file.ulg
 
 Display logged messages from an ULog file
 
 positional arguments:
-  file.ulg    ULog input file
+  file.ulg      ULog input file
 
-optional arguments:
-  -h, --help  show this help message and exit
+options:
+  -h, --help    show this help message and exit
+  -i, --ignore  Ignore string parsing exceptions
 ```
 
 Example output:
@@ -132,7 +137,9 @@ ubuntu@ubuntu:~/github/pyulog/test$ ulog_messages sample.ulg
 
 Usage:
 ```
-usage: ulog_params [-h] [-d DELIMITER] [-i] [-o] file.ulg [params.txt]
+usage: ulog_params [-h] [-l DELIMITER] [-i] [-t] [-f FORMAT] [--ignore]
+                   [-d DEFAULT]
+                   file.ulg [params.txt]
 
 Extract parameters from an ULog file
 
@@ -140,12 +147,19 @@ positional arguments:
   file.ulg              ULog input file
   params.txt            Output filename (default=stdout)
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
-  -d DELIMITER, --delimiter DELIMITER
+  -l DELIMITER, --delimiter DELIMITER
                         Use delimiter in CSV (default is ',')
-  -i, --initial         Only extract initial parameters
-  -o, --octave          Use Octave format
+  -i, --initial         Only extract initial parameters. (octave|csv)
+  -t, --timestamps      Extract changed parameters with timestamps. (csv)
+  -f FORMAT, --format FORMAT
+                        csv|octave|qgc
+  --ignore              Ignore string parsing exceptions
+  -d DEFAULT, --default DEFAULT
+                        Select default param values instead of configured
+                        values (implies --initial). Valid values:
+                        system|current_setup
 ```
 
 Example output (to console):
@@ -166,14 +180,16 @@ VT_WV_YAWR_SCL,0.15000000596
 
 Usage:
 ```
-usage: ulog2csv [-h] [-m MESSAGES] [-d DELIMITER] [-o DIR] file.ulg
+usage: ulog2csv [-h] [-m MESSAGES] [-d DELIMITER] [-o DIR] [-i] [-ts TIME_S]
+                [-te TIME_E]
+                file.ulg
 
 Convert ULog to CSV
 
 positional arguments:
   file.ulg              ULog input file
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   -m MESSAGES, --messages MESSAGES
                         Only consider given messages. Must be a comma-
@@ -182,6 +198,11 @@ optional arguments:
   -d DELIMITER, --delimiter DELIMITER
                         Use delimiter in CSV (default is ',')
   -o DIR, --output DIR  Output directory (default is same as input file)
+  -i, --ignore          Ignore string parsing exceptions
+  -ts TIME_S, --time_s TIME_S
+                        Only convert data after this timestamp (in seconds)
+  -te TIME_E, --time_e TIME_E
+                        Only convert data upto this timestamp (in seconds)
 ```
 
 
@@ -195,7 +216,7 @@ optional arguments:
 Usage:
 ```
 usage: ulog2kml [-h] [-o OUTPUT_FILENAME] [--topic TOPIC_NAME]
-                [--camera-trigger CAMERA_TRIGGER]
+                [--camera-trigger CAMERA_TRIGGER] [-i]
                 file.ulg
 
 Convert ULog to KML
@@ -203,15 +224,15 @@ Convert ULog to KML
 positional arguments:
   file.ulg              ULog input file
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   -o OUTPUT_FILENAME, --output OUTPUT_FILENAME
                         output filename
-  --topic TOPIC_NAME    topic name with position data
-                        (default=vehicle_gnss, or vehicle_gps_position in
-                        older logs)
+  --topic TOPIC_NAME    topic name with position data (default=vehicle_gnss,
+                        or vehicle_gps_position in older logs)
   --camera-trigger CAMERA_TRIGGER
                         Camera trigger topic name (e.g. camera_capture)
+  -i, --ignore          Ignore string parsing exceptions
 ```
 
 ### Convert ULog to ROS2 bag files (ulog2ros2bag)
@@ -220,7 +241,7 @@ optional arguments:
 
 Usage:
 ```
-usage: ulog2ros2bag.py [-h] [-o BAG] [-m MESSAGES] [-i] [-v] file.ulg
+usage: ulog2ros2bag [-h] [-o BAG] [--mcap] [-m MESSAGES] [-i] [-v] file.ulg
 
 Convert ULog to rosbag
 
@@ -229,7 +250,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  -o BAG, --output BAG  rosbag output folder
+  -o BAG, --output BAG  rosbag output destination
+  --mcap                Use mcap storage in rosbag instead of sqlite3
   -m MESSAGES, --messages MESSAGES
                         Only consider given messages. Must be a comma-
                         separated list of names, like
