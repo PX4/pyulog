@@ -2,15 +2,18 @@
 Test command line tools
 '''
 
+import csv
 import sys
 import os
 import inspect
 import unittest
 import tempfile
+from unittest.mock import patch
 
 from ddt import ddt, data
+import numpy as np
 
-from pyulog import ulog2csv, info, params, messages, extract_gps_dump
+from pyulog import ULog, ulog2csv, info, params, messages, extract_gps_dump
 
 try:
     from StringIO import StringIO
@@ -101,6 +104,25 @@ class TestCommandLineTools(unittest.TestCase):
                                  if (not time_s or int(row.split(',')[0]) >= time_s * 1e6)
                                  and (not time_e or int(row.split(',')[0]) < time_e * 1e6)]
                 assert lines[message] == [header] + expected_rows
+
+    @data('a,b', '"a"', 'a\nb', 'a\rb', '\u00e9')
+    def test_ulog2csv_string(self, callsign):
+        """
+        Test that 'ulog2csv' writes strings so that a CSV reader gets them back unchanged.
+        """
+        ulog = ULog(os.path.join(TEST_PATH, 'sample_px4_events.ulg'), ['transponder_report'])
+        columns = ulog.get_dataset('transponder_report').data
+        for i, character in enumerate(callsign.encode().ljust(9, b'\0')):
+            columns[f'callsign[{i}]'] = np.array([character], dtype=np.uint8).view(np.int8)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch('pyulog.ulog2csv.ULog', return_value=ulog):
+                ulog2csv.convert_ulog2csv('test.ulg', None, tmpdir, ',', None, None)
+            csv_file_name = os.path.join(tmpdir, 'test_transponder_report_0.csv')
+            with open(csv_file_name, 'r', encoding='utf8', newline='') as file_handle:
+                header, row = csv.reader(file_handle)
+        assert len(row) == len(header)
+        assert row[header.index('callsign')] == callsign
 
     @data('sample', 'sample_appended', 'sample_appended_multiple')
     def test_pyulog_info_cli(self, test_case):

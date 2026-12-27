@@ -53,13 +53,20 @@ def main():
 
 def read_string_data(data: ULog.Data, field_name: str, array_size: int, data_index: int) -> str:
     """ Parse a data field as string """
-    s = ''
+    s = b''
     for index in range(array_size):
         character = data.data[f'{field_name}[{index}]'][data_index]
         if character == 0:
             break
-        s += chr(character)
-    return s
+        s += character.tobytes()
+    return s.decode('utf-8', errors='replace')
+
+
+def quote_string(string: str, delimiter: str) -> str:
+    """ Quote a string if it contains characters that have a meaning in CSV """
+    if any(character in string for character in (delimiter, '"', '\n', '\r')):
+        return '"' + string.replace('"', '""') + '"'
+    return string
 
 
 def convert_ulog2csv(ulog_file_name, messages, output, delimiter, time_s, time_e,
@@ -143,7 +150,7 @@ def convert_ulog2csv(ulog_file_name, messages, output, delimiter, time_s, time_e
                 for k in range(len(data_keys)):
                     if data_keys[k] in string_array_sizes: # string
                         s = read_string_data(d, data_keys[k], string_array_sizes[data_keys[k]], i)
-                        csvfile.write(s)
+                        csvfile.write(quote_string(s, delimiter))
                     else:
                         csvfile.write(str(d.data[data_keys[k]][i]))
                     if k != last_elem:
